@@ -1,0 +1,59 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f5f5b"><title>Leer en inglés</title>
+<style>
+body{margin:0 auto;max-width:640px;padding:14px 14px 40px;background:#fbf6ea;color:#22201c;font:20px Georgia,serif}
+h1{margin:0 0 12px;color:#1f5f5b}button,input{font:16px system-ui,sans-serif;padding:10px;border-radius:8px;border:1px solid #1f5f5b;background:#fff;color:inherit;margin:0 4px 8px 0}
+#list button{display:block;width:100%;text-align:left}
+#text p{display:flex;flex-wrap:wrap;gap:6px 8px}
+.w{display:inline-flex;flex-direction:column;align-items:center;cursor:pointer}.w small{font:12px system-ui,sans-serif;color:#1f7a70}
+.hide small{display:none}[hidden]{display:none!important}
+</style></head><body>
+<h1>Leer en inglés</h1>
+<section id="home"><form id="form"><input id="q" placeholder="Título o autor en inglés"><button>Buscar</button></form><div id="list"></div><h2>Mis libros sin conexión</h2><div id="saved"></div></section>
+<section id="reader" hidden><button id="back">← Libros</button><button id="tog">Ocultar pronunciación</button><button id="mode">Ver escrita en español</button><div id="text"></div>
+<button id="prev">Anterior</button><button id="next">Siguiente</button> <span id="page"></span></section>
+<p id="msg" role="status"></p>
+<script type="module">
+const $=i=>document.getElementById(i);let dict={},pages=[],n=0,id=0;
+const M={AA:'a',AE:'a',AH:'a',AO:'o',AW:'au',AY:'ai',B:'b',CH:'ch',D:'d',DH:'d',EH:'e',ER:'er',EY:'ei',F:'f',G:'g',HH:'j',IH:'i',IY:'i',JH:'y',K:'k',L:'l',M:'m',N:'n',NG:'ng',OW:'ou',OY:'oi',P:'p',R:'r',S:'s',SH:'sh',T:'t',TH:'z',UH:'u',UW:'u',V:'v',W:'u',Y:'i',Z:'s',ZH:'y'};
+const A={a:'á',e:'é',i:'í',o:'ó',u:'ú'};
+const I={AA:'ɑ',AE:'æ',AH:'ʌ',AO:'ɔ',AW:'aʊ',AY:'aɪ',B:'b',CH:'tʃ',D:'d',DH:'ð',EH:'ɛ',ER:'ɝ',EY:'eɪ',F:'f',G:'ɡ',HH:'h',IH:'ɪ',IY:'i',JH:'dʒ',K:'k',L:'l',M:'m',N:'n',NG:'ŋ',OW:'oʊ',OY:'ɔɪ',P:'p',R:'ɹ',S:'s',SH:'ʃ',T:'t',TH:'θ',UH:'ʊ',UW:'u',V:'v',W:'w',Y:'j',Z:'z',ZH:'ʒ'};
+let ipa=true;
+function toIpa(ph){const vowel=x=>/\d/.test(x),out=ph.map(x=>x=='AH0'?'ə':x=='ER0'?'ɚ':I[x.replace(/\d/,'')]||'');
+ if(ph.filter(vowel).length>1)ph.forEach((x,i)=>{const m=x.endsWith('1')?'ˈ':x.endsWith('2')?'ˌ':'';if(!m)return;let j=i;
+  if(j>0&&!vowel(ph[j-1])&&ph[j-1]!='NG'){j--;if(j>0&&((/^(R|L|W|Y)$/.test(ph[j])&&/^(P|B|T|D|K|G|F|TH)$/.test(ph[j-1]))||(/^(P|T|K)$/.test(ph[j])&&ph[j-1]=='S')))j--}
+  out[j]=m+out[j]});
+ return out.join('')}
+function say(word){const k=word.toLowerCase().replace(/’/g,"'");const p=Object.hasOwn(dict,k)?dict[k]:'';if(!p)return '';
+ const ph=p.split(' ');if(ipa)return toIpa(ph);const many=ph.filter(x=>/\d/.test(x)).length>1;
+ return ph.map(x=>{let s=M[x.replace(/\d/,'')]||'';if(many&&x.endsWith('1'))s=s.replace(/[aeiou]/,c=>A[c]);return s}).join('')}
+const ready=import('https://cdn.jsdelivr.net/npm/cmu-pronouncing-dictionary@3.0.0/index.js').then(m=>dict=m.dictionary).catch(()=>$('msg').textContent='No se cargó el diccionario de pronunciación. Recargá la página.');
+async function search(q){$('msg').textContent='Buscando…';
+ try{const r=await fetch('/api/book?q='+encodeURIComponent(q));if(!r.ok)throw 0;const d=await r.json();$('list').textContent='';
+  for(const b of d.results){const e=document.createElement('button');e.textContent=b.title+' · '+(b.authors[0]?.name||'');e.onclick=()=>open_(b.id,e.textContent);$('list').append(e)}
+  $('msg').textContent=d.results.length?'':'No encontré libros con ese nombre.'}
+ catch{$('msg').textContent='No se pudo conectar con los libros. Probá otra vez.'}}
+const saved=()=>{try{return JSON.parse(localStorage.getItem('libros'))||{}}catch{return {}}};
+function mine(){$('saved').textContent='';for(const [k,t] of Object.entries(saved())){const e=document.createElement('button');e.textContent=t;e.style.cssText='display:block;width:100%;text-align:left';e.onclick=()=>open_(k,t);$('saved').append(e)}}
+async function getBook(b){const c=await caches.open('libros'),u='/api/book?id='+b;const hit=await c.match(u);if(hit)return hit;const r=await fetch(u);if(r.ok)await c.put(u,r.clone());return r}
+async function open_(b,title){$('msg').textContent='Abriendo libro…';
+ try{const r=await getBook(b);if(!r.ok)throw 0;let t=(await r.text()).replace(/\r/g,'');await ready;
+  localStorage.setItem('libros',JSON.stringify({...saved(),[b]:title}));mine();
+  t=t.split(/\*\*\* ?START OF[^\n]*\n/).pop().split(/\*\*\* ?END OF/)[0];
+  const ps=t.split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').replace(/_/g,'').trim()).filter(Boolean);
+  pages=[[]];let c=0;for(const p of ps){pages.at(-1).push(p);c+=p.length;if(c>1200){pages.push([]);c=0}}
+  id=b;n=Math.min(+localStorage.getItem('p'+b)||0,pages.length-1);$('home').hidden=true;$('reader').hidden=false;$('msg').textContent='';draw()}
+ catch{$('msg').textContent='No se pudo abrir este libro. Probá con otro.'}}
+function draw(){$('text').textContent='';
+ for(const p of pages[n]){const e=document.createElement('p');for(const tok of p.split(' ')){const s=document.createElement('span');s.className='w';s.textContent=tok;
+   const word=(tok.match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g)||[]);const sm=document.createElement('small');sm.textContent=word.map(say).join(' ')||'\u00a0';s.append(sm);
+   s.onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(word.join(' '));u.lang='en-US';const voz=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')=='en-US');if(voz)u.voice=voz;u.rate=.8;speechSynthesis.speak(u)};e.append(s)}
+  $('text').append(e)}
+ $('page').textContent=(n+1)+' / '+pages.length;localStorage.setItem('p'+id,n);scrollTo(0,0)}
+$('form').onsubmit=e=>{e.preventDefault();search($('q').value)};
+$('back').onclick=()=>{$('reader').hidden=true;$('home').hidden=false};
+$('prev').onclick=()=>{if(n>0){n--;draw()}};$('next').onclick=()=>{if(n<pages.length-1){n++;draw()}};
+$('tog').onclick=()=>$('tog').textContent=$('text').classList.toggle('hide')?'Mostrar pronunciación':'Ocultar pronunciación';
+$('mode').onclick=()=>{ipa=!ipa;$('mode').textContent=ipa?'Ver escrita en español':'Ver símbolos fonéticos (exacta)';draw();};
+search('');mine();navigator.storage?.persist?.();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
