@@ -9,7 +9,7 @@ h1{margin:0 0 12px;color:#1f5f5b}button,input{font:16px system-ui,sans-serif;pad
 </style></head><body>
 <h1>Leer en inglés</h1>
 <section id="home"><form id="form"><input id="q" placeholder="Título o autor en inglés"><button>Buscar</button></form><div id="list"></div><h2>Mis libros sin conexión</h2><div id="saved"></div></section>
-<section id="reader" hidden><button id="back">← Libros</button><button id="tog">Ocultar pronunciación</button><button id="mode">Ver escrita en español</button><div id="text"></div>
+<section id="reader" hidden><button id="back">← Libros</button><button id="tog">Ocultar pronunciación</button><button id="mode">Ver símbolos fonéticos (exacta)</button><div id="text"></div>
 <button id="prev">Anterior</button><button id="next">Siguiente</button> <span id="page"></span></section>
 <p id="msg" role="status"></p>
 <script type="module">
@@ -17,7 +17,7 @@ const $=i=>document.getElementById(i);let dict={},pages=[],n=0,id=0;
 const M={AA:'a',AE:'a',AH:'a',AO:'o',AW:'au',AY:'ai',B:'b',CH:'ch',D:'d',DH:'d',EH:'e',ER:'er',EY:'ei',F:'f',G:'g',HH:'j',IH:'i',IY:'i',JH:'y',K:'k',L:'l',M:'m',N:'n',NG:'ng',OW:'ou',OY:'oi',P:'p',R:'r',S:'s',SH:'sh',T:'t',TH:'z',UH:'u',UW:'u',V:'v',W:'u',Y:'i',Z:'s',ZH:'y'};
 const A={a:'á',e:'é',i:'í',o:'ó',u:'ú'};
 const I={AA:'ɑ',AE:'æ',AH:'ʌ',AO:'ɔ',AW:'aʊ',AY:'aɪ',B:'b',CH:'tʃ',D:'d',DH:'ð',EH:'ɛ',ER:'ɝ',EY:'eɪ',F:'f',G:'ɡ',HH:'h',IH:'ɪ',IY:'i',JH:'dʒ',K:'k',L:'l',M:'m',N:'n',NG:'ŋ',OW:'oʊ',OY:'ɔɪ',P:'p',R:'ɹ',S:'s',SH:'ʃ',T:'t',TH:'θ',UH:'ʊ',UW:'u',V:'v',W:'w',Y:'j',Z:'z',ZH:'ʒ'};
-let ipa=true;
+let ipa=false;
 function toIpa(ph){const vowel=x=>/\d/.test(x),out=ph.map(x=>x=='AH0'?'ə':x=='ER0'?'ɚ':I[x.replace(/\d/,'')]||'');
  if(ph.filter(vowel).length>1)ph.forEach((x,i)=>{const m=x.endsWith('1')?'ˈ':x.endsWith('2')?'ˌ':'';if(!m)return;let j=i;
   if(j>0&&!vowel(ph[j-1])&&ph[j-1]!='NG'){j--;if(j>0&&((/^(R|L|W|Y)$/.test(ph[j])&&/^(P|B|T|D|K|G|F|TH)$/.test(ph[j-1]))||(/^(P|T|K)$/.test(ph[j])&&ph[j-1]=='S')))j--}
